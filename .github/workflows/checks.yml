@@ -23,6 +23,8 @@ name: appforge-checks
 #     background.service_worker or content_scripts[].js entry. Token matching, not substring
 #     matching — fix for review finding: a substring check also matched `'wasm-unsafe-eval'`,
 #     the distinct, MV3-sanctioned WebAssembly keyword Chrome's own default CSP includes.
+#     `'unsafe-inline'` is allowed in style-src, style-src-elem and style-src-attr only (inline
+#     styles cannot execute code); it still fails in script-src, default-src and the rest.
 #   - Bundle-size: total bytes of everything under the built dist/ directory, excluding *.map
 #     files (source maps are a dev artifact never loaded by the running extension). Default is
 #     0 = report-only (always passes, still shows the real size) — fix for review finding: one

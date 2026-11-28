@@ -21,10 +21,19 @@ export interface CspCheckResult {
  */
 function checkCspString(label: string, csp: unknown, errors: string[]): void {
   if (typeof csp !== 'string') return;
-  const tokens = csp.toLowerCase().split(/[\s;]+/);
-  for (const unsafe of UNSAFE_CSP_VALUES) {
-    if (tokens.includes(`'${unsafe}'`)) {
-      errors.push(`content_security_policy.${label} allows '${unsafe}': ${csp}`);
+  // 'unsafe-inline' is tolerated only in the style directives: inline styles cannot run code, and
+  // editors such as CodeMirror inject <style> elements at runtime. In script-src, default-src or
+  // any other directive (including a policy with no directive name) it is still an error.
+  const reported = new Set<string>();
+  for (const directive of csp.toLowerCase().split(';')) {
+    const [name = '', ...sources] = directive.trim().split(/\s+/);
+    const styleOnly = name === 'style-src' || name === 'style-src-elem' || name === 'style-src-attr';
+    for (const unsafe of UNSAFE_CSP_VALUES) {
+      if (unsafe === 'unsafe-inline' && styleOnly) continue;
+      if (sources.includes(`'${unsafe}'`) && !reported.has(unsafe)) {
+        reported.add(unsafe);
+        errors.push(`content_security_policy.${label} allows '${unsafe}': ${csp}`);
+      }
     }
   }
 }

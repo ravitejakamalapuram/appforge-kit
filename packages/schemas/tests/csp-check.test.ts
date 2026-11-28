@@ -29,6 +29,21 @@ describe('checkContentSecurityPolicy', () => {
     expect(result.errors[0]).toContain('unsafe-eval');
   });
 
+  it("allows 'unsafe-inline' in style-src but not in script-src or default-src", () => {
+    const withStyle = checkContentSecurityPolicy({
+      ...VANILLA_TEMPLATE_MANIFEST,
+      content_security_policy: { extension_pages: "script-src 'self'; style-src 'self' 'unsafe-inline'" },
+    });
+    expect(withStyle).toEqual({ ok: true, errors: [] });
+    for (const csp of ["default-src 'self' 'unsafe-inline'", "script-src 'self'; style-src 'self'; script-src-elem 'unsafe-inline'"]) {
+      const result = checkContentSecurityPolicy({
+        ...VANILLA_TEMPLATE_MANIFEST,
+        content_security_policy: { extension_pages: csp },
+      });
+      expect(result.ok).toBe(false);
+    }
+  });
+
   it('rejects unsafe-inline in content_security_policy.extension_pages', () => {
     const result = checkContentSecurityPolicy({
       ...VANILLA_TEMPLATE_MANIFEST,
